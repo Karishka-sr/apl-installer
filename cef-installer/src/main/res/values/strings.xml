@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Установщик CEF</string>
+
+    <string name="install">Установить</string>
+    <string name="cancel">Отменить</string>
+    <string name="done">Готово</string>
+    <string name="open">Открыть</string>
+
+    <string name="info_title">Информация о приложении</string>
+    <string name="row_app_label">Приложение</string>
+    <string name="row_version_label">Версия</string>
+    <string name="row_size_label">Размер</string>
+    <string name="row_source_label">Источник</string>
+    <string name="row_source_value">файл .cef</string>
+    <string name="version_of">Версия %1$s</string>
+
+    <string name="installed">Приложение установлено</string>
+    <string name="install_failed">Не удалось установить</string>
+    <string name="install_cancelled">Установка отменена</string>
+
+    <string name="error_no_file">Не удалось открыть файл .cef: нет URI файла.</string>
+    <string name="error_not_cef">Файл .cef повреждён или это не установочный пакет CEF.</string>
+    <string name="error_read">Не удалось прочитать файл .cef.</string>
+
+    <string name="toast_allow_install">Разрешите установку приложений для Установщика CEF</string>
+    <string name="toast_install_start_failed">Не удалось начать установку: %1$s</string>
+
+    <string name="icon_desc_app">Иконка приложения</string>
+    <string name="icon_desc_result">Результат установки</string>
+</resources>

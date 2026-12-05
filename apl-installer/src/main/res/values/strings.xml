@@ -5,16 +5,18 @@
     <string name="install">Установить</string>
     <string name="cancel">Отменить</string>
     <string name="done">Готово</string>
+    <string name="open">Открыть</string>
 
     <string name="info_title">Информация о приложении</string>
     <string name="row_app_label">Приложение</string>
-    <string name="row_version_label">Формат</string>
+    <string name="row_version_label">Версия</string>
     <string name="row_size_label">Размер</string>
     <string name="row_source_label">Источник</string>
     <string name="row_source_value">файл .apl</string>
 
     <string name="format_name">APL</string>
     <string name="meta_format">APL — приложение</string>
+    <string name="version_of">Версия %1$s</string>
 
     <string name="installed">Приложение установлено</string>
     <string name="install_failed">Не удалось установить</string>

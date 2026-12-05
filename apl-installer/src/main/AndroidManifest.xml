@@ -49,6 +49,24 @@
             </intent-filter>
         </activity>
 
+        <!-- Library of installed APL apps. The installer is visible on the
+             home screen so installed apps can be launched from here. -->
+        <activity
+            android:name=".HomeActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- Fullscreen runtime that runs an installed .apl application. -->
+        <activity
+            android:name=".LaunchActivity"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|keyboardHidden"
+            android:theme="@style/Theme.AplInstaller" />
+
         <activity
             android:name=".ResultActivity"
             android:exported="false"

@@ -3,6 +3,9 @@ package com.karishka.apl.installer;
 import android.app.Activity;
 import android.content.Intent;
 import android.database.Cursor;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.drawable.Drawable;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
@@ -17,29 +20,32 @@ import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import org.json.JSONObject;
+
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
 import java.text.NumberFormat;
 import java.util.Locale;
 
 /**
- * Main screen of the APL installer. Mimics the system APK installer:
- * it shows the app name, format and size, then copies the .apl file into
- * the folder of installed APL applications.
+ * Install screen. Shows the .apl app info (icon, name, version, size) and,
+ * on confirm, REALLY installs it: the app is written into the installed-apps
+ * store and appears in "Мои приложения" where it can be launched.
  */
 public class InstallActivity extends Activity {
 
     private static final String TAG = "AplInstaller";
-    private static final String TEMP_FILE = "pending.apl";
-    private static final String APPS_DIR = "apl-apps";
+    private static final String TEMP_FILE = "pending.html";
     private static final String APL_EXT = ".apl";
 
     private Uri sourceUri;
     private File tempFile;
+    private AplMeta meta;
     private String displayName;
     private long fileSize;
 
@@ -50,7 +56,7 @@ public class InstallActivity extends Activity {
     private TextView titleView;
     private TextView metaView;
     private TextView rowApp;
-    private TextView rowFormat;
+    private TextView rowVersion;
     private TextView rowSize;
     private Button installButton;
     private Button cancelButton;
@@ -69,7 +75,7 @@ public class InstallActivity extends Activity {
         titleView = findViewById(R.id.appName);
         metaView = findViewById(R.id.appMeta);
         rowApp = findViewById(R.id.rowApp);
-        rowFormat = findViewById(R.id.rowVersion);
+        rowVersion = findViewById(R.id.rowVersion);
         rowSize = findViewById(R.id.rowSize);
         installButton = findViewById(R.id.btnInstall);
         cancelButton = findViewById(R.id.btnCancel);
@@ -91,22 +97,27 @@ public class InstallActivity extends Activity {
         try {
             tempFile = copyToCache(sourceUri);
             fileSize = tempFile.length();
-            String rawName = queryDisplayName(sourceUri);
-            if (!isAplRawName(rawName)) {
+            AplMeta parsed = AplMeta.parse(tempFile);
+            if (parsed == null) {
                 main.post(() -> showError(getString(R.string.error_not_apl)));
                 return;
             }
-            displayName = stripExtension(rawName);
+            String rawName = queryDisplayName(sourceUri);
+            boolean hasAplName = parsed.name != null && !parsed.name.isEmpty();
+            boolean endsWithApl = rawName != null
+                    && rawName.toLowerCase(Locale.US).endsWith(APL_EXT);
+            if (!(hasAplName || endsWithApl)) {
+                main.post(() -> showError(getString(R.string.error_not_apl)));
+                return;
+            }
+            meta = parsed;
+            displayName = hasAplName ? parsed.name : stripExtension(rawName);
         } catch (Exception e) {
             Log.e(TAG, "prepare failed", e);
             main.post(() -> showError(getString(R.string.error_read)));
             return;
         }
         main.post(this::showContent);
-    }
-
-    private boolean isAplRawName(String name) {
-        return name != null && name.toLowerCase(Locale.US).endsWith(APL_EXT);
     }
 
     private File copyToCache(Uri uri) throws IOException {
@@ -175,11 +186,21 @@ public class InstallActivity extends Activity {
         loading.setVisibility(View.GONE);
         errorView.setVisibility(View.GONE);
         content.setVisibility(View.VISIBLE);
-        iconView.setImageDrawable(getDrawable(R.drawable.ic_default_app));
+
+        Drawable icon = null;
+        if (meta.iconPng != null) {
+            Bitmap bmp = BitmapFactory.decodeByteArray(meta.iconPng, 0, meta.iconPng.length);
+            if (bmp != null) {
+                icon = new android.graphics.drawable.BitmapDrawable(getResources(), bmp);
+            }
+        }
+        iconView.setImageDrawable(icon != null ? icon : getDrawable(R.drawable.ic_default_app));
+
+        String version = meta.version != null ? meta.version : "1.0";
         titleView.setText(displayName);
-        metaView.setText(getString(R.string.meta_format));
+        metaView.setText(getString(R.string.version_of, version));
         rowApp.setText(displayName);
-        rowFormat.setText(R.string.format_name);
+        rowVersion.setText(version);
         rowSize.setText(formatSize(fileSize));
         installButton.setEnabled(true);
     }
@@ -194,19 +215,22 @@ public class InstallActivity extends Activity {
     }
 
     private void install() {
-        if (tempFile == null || !tempFile.exists()) {
+        if (tempFile == null || !tempFile.exists() || meta == null) {
             showError(getString(R.string.error_read));
             return;
         }
         installButton.setEnabled(false);
         new Thread(() -> {
             try {
-                File target = copyToAppsDir(tempFile);
+                File appDir = installToStore(meta, displayName);
                 main.post(() -> {
                     Intent result = new Intent(this, ResultActivity.class);
                     result.putExtra(ResultActivity.EXTRA_OK, true);
-                    result.putExtra(ResultActivity.EXTRA_MESSAGE,
-                            getString(R.string.installed_sub, target.getAbsolutePath()));
+                    result.putExtra(ResultActivity.EXTRA_APP_DIR, appDir.getAbsolutePath());
+                    result.putExtra(ResultActivity.EXTRA_APP_NAME, displayName);
+                    result.putExtra(ResultActivity.EXTRA_VERSION,
+                            meta.version != null ? meta.version : "1.0");
+                    result.putExtra(ResultActivity.EXTRA_ICON, meta.iconPng);
                     startActivity(result);
                     finish();
                 });
@@ -222,35 +246,42 @@ public class InstallActivity extends Activity {
         }, "apl-install").start();
     }
 
-    private File copyToAppsDir(File source) throws IOException {
-        File appsDir = new File(getExternalFilesDir(null), APPS_DIR);
-        if (!appsDir.exists() && !appsDir.mkdirs()) {
+    private File installToStore(AplMeta meta, String name) throws IOException {
+        String id = AppsStorage.slug(name);
+        File appDir = AppsStorage.appDir(this, id);
+        if (appDir.exists()) {
+            deleteRecursive(appDir);
+        }
+        if (!appDir.mkdirs()) {
             throw new IOException(getString(R.string.error_mkdir));
         }
-        File dest = uniqueFile(appsDir, displayName + APL_EXT);
-        try (InputStream in = new FileInputStream(source);
-             OutputStream os = new FileOutputStream(dest)) {
-            byte[] buf = new byte[8192];
-            int n;
-            while ((n = in.read(buf)) != -1) {
-                os.write(buf, 0, n);
-            }
+
+        AppsStorage.writeFile(AppsStorage.entryFile(appDir),
+                meta.html.getBytes(StandardCharsets.UTF_8));
+        AppsStorage.saveIcon(appDir, meta.iconPng);
+
+        JSONObject json = new JSONObject();
+        try {
+            json.put("id", id);
+            json.put("name", name);
+            json.put("version", meta.version != null ? meta.version : "1.0");
+            json.put("entry", "index.html");
+        } catch (org.json.JSONException e) {
+            throw new IOException(e);
         }
-        return dest;
+        AppsStorage.writeFile(AppsStorage.appJson(appDir),
+                json.toString().getBytes(StandardCharsets.UTF_8));
+        return appDir;
     }
 
-    private File uniqueFile(File dir, String fileName) {
-        File f = new File(dir, fileName);
-        if (!f.exists()) {
-            return f;
-        }
-        String base = fileName.substring(0, fileName.length() - APL_EXT.length());
-        for (int i = 2; ; i++) {
-            File candidate = new File(dir, base + " (" + i + ")" + APL_EXT);
-            if (!candidate.exists()) {
-                return candidate;
+    private static void deleteRecursive(File f) {
+        File[] children = f.listFiles();
+        if (children != null) {
+            for (File child : children) {
+                deleteRecursive(child);
             }
         }
+        f.delete();
     }
 
     private static String formatSize(long bytes) {

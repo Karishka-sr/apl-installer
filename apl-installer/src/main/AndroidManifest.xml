@@ -16,6 +16,8 @@
             android:excludeFromRecents="true"
             android:launchMode="singleTop"
             android:taskAffinity="">
+
+            <!-- 1) Path-based: any mime type, path ends with .apl -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -29,6 +31,20 @@
                     android:host="*"
                     android:mimeType="*/*"
                     android:pathPattern=".*\\.apl"
+                    android:scheme="file" />
+            </intent-filter>
+
+            <!-- 2) MIME-based: .apl has no system MIME mapping, so providers report
+                 application/octet-stream. The extension is validated inside the app. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:mimeType="application/octet-stream"
+                    android:scheme="content" />
+                <data
+                    android:mimeType="application/octet-stream"
                     android:scheme="file" />
             </intent-filter>
         </activity>

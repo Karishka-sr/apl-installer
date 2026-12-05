@@ -91,16 +91,22 @@ public class InstallActivity extends Activity {
         try {
             tempFile = copyToCache(sourceUri);
             fileSize = tempFile.length();
-            displayName = queryDisplayName(sourceUri);
-            if (displayName == null || displayName.isEmpty()) {
-                displayName = tempFile.getName();
+            String rawName = queryDisplayName(sourceUri);
+            if (!isAplRawName(rawName)) {
+                main.post(() -> showError(getString(R.string.error_not_apl)));
+                return;
             }
+            displayName = stripExtension(rawName);
         } catch (Exception e) {
             Log.e(TAG, "prepare failed", e);
             main.post(() -> showError(getString(R.string.error_read)));
             return;
         }
         main.post(this::showContent);
+    }
+
+    private boolean isAplRawName(String name) {
+        return name != null && name.toLowerCase(Locale.US).endsWith(APL_EXT);
     }
 
     private File copyToCache(Uri uri) throws IOException {
@@ -148,7 +154,7 @@ public class InstallActivity extends Activity {
                 }
             }
         }
-        return stripExtension(name);
+        return name;
     }
 
     private String stripExtension(String name) {

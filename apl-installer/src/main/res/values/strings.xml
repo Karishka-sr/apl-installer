@@ -22,6 +22,7 @@
 
     <string name="error_no_file">Не удалось открыть файл .apl: нет URI файла.</string>
     <string name="error_read">Не удалось прочитать файл .apl.</string>
+    <string name="error_not_apl">Это не файл .apl.</string>
     <string name="error_mkdir">Не удалось создать папку установленных приложений.</string>
     <string name="error_install">Не удалось установить: %1$s</string>
 

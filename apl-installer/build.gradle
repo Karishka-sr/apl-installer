@@ -5,11 +5,11 @@ plugins {
 def keystorePropertiesFile = rootProject.file('keystore.properties')
 
 android {
-    namespace 'com.karishka.cef.installer'
+    namespace 'com.karishka.apl.installer'
     compileSdk 34
 
     defaultConfig {
-        applicationId "com.karishka.cef.installer"
+        applicationId "com.karishka.apl.installer"
         minSdk 26
         targetSdk 34
         versionCode 1

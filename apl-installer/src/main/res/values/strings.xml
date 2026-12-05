@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Установщик APL</string>
+
+    <string name="install">Установить</string>
+    <string name="cancel">Отменить</string>
+    <string name="done">Готово</string>
+
+    <string name="info_title">Информация о приложении</string>
+    <string name="row_app_label">Приложение</string>
+    <string name="row_version_label">Формат</string>
+    <string name="row_size_label">Размер</string>
+    <string name="row_source_label">Источник</string>
+    <string name="row_source_value">файл .apl</string>
+
+    <string name="format_name">APL</string>
+    <string name="meta_format">APL — приложение</string>
+
+    <string name="installed">Приложение установлено</string>
+    <string name="install_failed">Не удалось установить</string>
+    <string name="installed_sub">%1$s</string>
+
+    <string name="error_no_file">Не удалось открыть файл .apl: нет URI файла.</string>
+    <string name="error_read">Не удалось прочитать файл .apl.</string>
+    <string name="error_mkdir">Не удалось создать папку установленных приложений.</string>
+    <string name="error_install">Не удалось установить: %1$s</string>
+
+    <string name="icon_desc_app">Иконка приложения</string>
+    <string name="icon_desc_result">Результат установки</string>
+</resources>

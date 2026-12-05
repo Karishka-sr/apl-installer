@@ -4,9 +4,10 @@ build/
 local.properties
 .idea/
 .DS_Store
-/release.keystore
+*.keystore
 /keystore.properties
 /captures
+.openhands/
 .externalNativeBuild
 .cxx
 *.apk

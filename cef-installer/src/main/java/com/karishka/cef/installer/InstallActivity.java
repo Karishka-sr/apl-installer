@@ -150,14 +150,20 @@ public class InstallActivity extends Activity {
 
     private File copyToCache(Uri uri) throws IOException {
         File out = new File(getCacheDir(), CEF_FILE);
-        try (InputStream in = getContentResolver().openInputStream(uri);
+        InputStream in;
+        if ("file".equals(uri.getScheme())) {
+            in = new FileInputStream(new File(uri.getPath()));
+        } else {
+            in = getContentResolver().openInputStream(uri);
+        }
+        try (InputStream input = in;
              OutputStream os = new FileOutputStream(out)) {
-            if (in == null) {
+            if (input == null) {
                 throw new IOException(getString(R.string.error_read));
             }
             byte[] buf = new byte[8192];
             int n;
-            while ((n = in.read(buf)) != -1) {
+            while ((n = input.read(buf)) != -1) {
                 os.write(buf, 0, n);
             }
         }
